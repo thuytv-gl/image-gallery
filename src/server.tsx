@@ -1,14 +1,28 @@
+import { $ } from "bun";
+import { readdirSync, rmSync } from 'node:fs';
 import path from "node:path";
 import { Elysia } from 'elysia';
 import { staticPlugin } from "@elysiajs/static";
-import HomePage from './index.tsx';
 import { html, Html } from '@elysiajs/html'
+import Index from './components/Index';
+import Gallery from './components/Gallery';
+
+const thumbnailDir = path.join(__dirname, '../thumbnails/');
+const imageDir = path.join(__dirname, '../images');
+const getThumbPath = (file: string) => path.join(thumbnailDir, file);
+const getImagePath = (file: string) => path.join(imageDir, file);
 
 const app = new Elysia();
 app.use(html());
 app.use(
   staticPlugin({
-    assets: path.join(__dirname, '../images'),
+    assets: thumbnailDir,
+    prefix: "/thumbnails",
+  }),
+);
+app.use(
+  staticPlugin({
+    assets: imageDir,
     prefix: "/images",
   }),
 );
@@ -20,20 +34,37 @@ app.use(
 );
 
 app
-  .get("/", () => (
-    <html lang="en">
-      <head>
-        <title>Bun + HTMX + TSX</title>
-        <script src="/static/htmx.min.js"></script>
-      </head>
-      <body>
-        <HomePage />
-      </body>
-    </html>
+  .get("/", Index)
+  .get('/gallery', Gallery)
+  .get("/img/:src", ({ params: { src } }) => (
+    <div id="modal" _="on closeModal add .closing then wait for animationend then remove me">
+      <div class="modal-underlay" _="on click trigger closeModal"></div>
+      <div class="modal-content">
+        <img src={`/images/${src}`} class="loading" />
+      </div>
+    </div>
   ))
-  .get("/clicked", () => (
-    <p>you clicked xxx</p>
+  .get("/thumb/:id", ({ params: { id } }) => (
+    <img
+      src={`/thumbnails/${id}`}
+      class="loading"
+      hx-get={`/img/${id}`}
+      hx-target="body"
+      hx-swap="beforeend"
+    />
   ))
   .listen(5000, ({ hostname, port }) => {
     console.log(`🦊 Elysia is running at http://${hostname}:${port}`);
   });
+
+let cacheFiles: string[] = [];
+setInterval(() => {
+  const imageFiles = readdirSync(path.join(__dirname, '../images'));
+  const addedFiles = imageFiles.filter(f => !cacheFiles.includes(f));
+  const removedFiles = cacheFiles.filter(f => !imageFiles.includes(f));
+  addedFiles.forEach(f => {
+    $`magick ${getImagePath(f)} -strip -thumbnail '350x>' ${getThumbPath(f)}`.text()
+  });
+  removedFiles.forEach(f => rmSync(getThumbPath(f)));
+  cacheFiles = imageFiles;
+}, 2000);
