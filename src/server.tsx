@@ -63,7 +63,7 @@ setInterval(() => {
   const addedFiles = imageFiles.filter(f => !cacheFiles.includes(f));
   const removedFiles = cacheFiles.filter(f => !imageFiles.includes(f));
   addedFiles.forEach(f => {
-    $`magick ${getImagePath(f)} -strip -thumbnail '350x>' ${getThumbPath(f)}`.text()
+    $`magick ${getImagePath(f)} -strip -thumbnail '350x>' -auto-orient ${getThumbPath(f)}`.text()
   });
   removedFiles.forEach(f => rmSync(getThumbPath(f)));
   cacheFiles = imageFiles;
