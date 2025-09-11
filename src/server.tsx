@@ -1,5 +1,5 @@
 import { $ } from "bun";
-import { readdirSync, rmSync } from 'node:fs';
+import { readdirSync, rmSync, watch, existsSync, mkdirSync } from 'node:fs';
 import path from "node:path";
 import { Elysia } from 'elysia';
 import { staticPlugin } from "@elysiajs/static";
@@ -8,11 +8,18 @@ import Index from './components/Index';
 import Gallery from './components/Gallery';
 import Layout from './components/Layout';
 
-const thumbnailDir = path.join(__dirname, '../thumbnails/');
+const thumbnailDir = path.join(__dirname, '../thumbnails');
 const imageDir = path.join(__dirname, '../images');
 const getThumbPath = (file: string) => path.join(thumbnailDir, file);
 const getImagePath = (file: string) => path.join(imageDir, file);
 const app = new Elysia();
+
+if (!existsSync(imageDir)) {
+  mkdirSync(imageDir);
+}
+if (!existsSync(thumbnailDir)) {
+  mkdirSync(thumbnailDir);
+}
 
 app.use(html());
 app.use(
@@ -58,13 +65,29 @@ app
     console.log(`🦊 Elysia is running at http://${hostname}:${port}`);
   });
 
-setInterval(() => {
-  const imageFiles = readdirSync(path.join(__dirname, '../images'));
-  const thumnailsFiles = readdirSync(path.join(__dirname, '../thumbnails'));
+function makeThumbnails() {
+  const imageFiles = readdirSync(imageDir);
+  const thumnailsFiles = readdirSync(thumbnailDir);
   const addedFiles = imageFiles.filter(f => !thumnailsFiles.includes(f));
   const removedFiles = thumnailsFiles.filter(f => !imageFiles.includes(f));
   addedFiles.forEach(f => {
     $`magick ${getImagePath(f)} -strip -thumbnail '350x>' -auto-orient ${getThumbPath(f)}`.text()
   });
   removedFiles.forEach(f => rmSync(getThumbPath(f)));
-}, 2000);
+  console.log('[x] added files files: ', addedFiles);
+  console.log('[x] removed files: ', removedFiles);
+}
+
+const watcher = watch(imageDir, { recursive: true }, (eventType) => {
+  if (eventType === 'rename') {
+    makeThumbnails();
+  }
+});
+
+process.on('SIGINT', () => {
+  console.log('Stopping directory watch.');
+  watcher.close();
+  process.exit();
+});
+
+makeThumbnails();
