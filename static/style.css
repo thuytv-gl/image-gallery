@@ -23,6 +23,9 @@ img {
   transition: opacity 300ms ease-in;
 }
 
+img.lazy-image {
+  background: transparent url(/static/bars.svg) no-repeat scroll center center;
+}
 img.loading {
   background: transparent url(/static/bars.svg) no-repeat scroll center center;
 }

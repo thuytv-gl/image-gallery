@@ -39,11 +39,8 @@
 }
 
 #modal > .modal-content {
-  /* Position visible dialog near the top of the window */
-  margin-top: 10vh;
-
   /* Sizing for visible dialog */
-  max-height: 80%;
+  max-height: 90vh;
 
   /* Display properties for visible dialog*/
   border: solid 1px #999;

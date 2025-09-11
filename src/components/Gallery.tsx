@@ -8,7 +8,7 @@ export default function({ request }: { request: BunRequest }) {
   const imageFiles = readdirSync(path.join(__dirname, '../../images'));
   const width = parseInt(query.get('screenWidth') || '1920');
   const colunmWidth = 370;
-  const colsCount = Math.floor(width / colunmWidth);
+  const colsCount = Math.max(Math.floor(width / colunmWidth), 1);
   const cols: string[][] = Array(colsCount).fill(null).map(() => ([]));
 
   let currentCol = 0;
@@ -21,12 +21,24 @@ export default function({ request }: { request: BunRequest }) {
   }
 
   return (
-    <div class="gallary-container">
+    <div
+      class="gallary-container"
+      _="on load if window.lazyImage exists call window.lazyImage('.lazy-image').init()"
+    >
       {cols.map((ch: string[]) => (
         <div class="gallary-col">
-          {ch.map(item => (
-            <div class="thumbnail-wrapper" hx-get={`/thumb/${item}`} hx-trigger="load">
-              <img alt="Result loading..." class="htmx-indicator" width="150" src="/static/bars.svg" />
+          {ch.map(id => (
+            <div class="thumbnail-wrapper">
+              <img
+                data-src={`/thumbnails/${id}`}
+                title={id}
+                loading="lazy"
+                src="/static/bars.svg"
+                class="lazy-image"
+                hx-get={`/img/${id}`}
+                hx-target="body"
+                hx-swap="beforeend"
+              />
             </div>
           ))}
         </div>
