@@ -6,13 +6,14 @@ import { staticPlugin } from "@elysiajs/static";
 import { html, Html } from '@elysiajs/html'
 import Index from './components/Index';
 import Gallery from './components/Gallery';
+import Layout from './components/Layout';
 
 const thumbnailDir = path.join(__dirname, '../thumbnails/');
 const imageDir = path.join(__dirname, '../images');
 const getThumbPath = (file: string) => path.join(thumbnailDir, file);
 const getImagePath = (file: string) => path.join(imageDir, file);
-
 const app = new Elysia();
+
 app.use(html());
 app.use(
   staticPlugin({
@@ -34,8 +35,8 @@ app.use(
 );
 
 app
-  .get("/", Index)
-  .get('/gallery', Gallery)
+  .get("/", Layout(Index))
+  .get('/gallery', Layout(Gallery))
   .get("/img/:src", ({ params: { src } }) => (
     <div id="modal" _="on closeModal add .closing then wait for animationend then remove me">
       <div class="modal-underlay" _="on click trigger closeModal"></div>
@@ -57,14 +58,13 @@ app
     console.log(`🦊 Elysia is running at http://${hostname}:${port}`);
   });
 
-let cacheFiles: string[] = [];
 setInterval(() => {
   const imageFiles = readdirSync(path.join(__dirname, '../images'));
-  const addedFiles = imageFiles.filter(f => !cacheFiles.includes(f));
-  const removedFiles = cacheFiles.filter(f => !imageFiles.includes(f));
+  const thumnailsFiles = readdirSync(path.join(__dirname, '../thumbnails'));
+  const addedFiles = imageFiles.filter(f => !thumnailsFiles.includes(f));
+  const removedFiles = thumnailsFiles.filter(f => !imageFiles.includes(f));
   addedFiles.forEach(f => {
     $`magick ${getImagePath(f)} -strip -thumbnail '350x>' -auto-orient ${getThumbPath(f)}`.text()
   });
   removedFiles.forEach(f => rmSync(getThumbPath(f)));
-  cacheFiles = imageFiles;
 }, 2000);

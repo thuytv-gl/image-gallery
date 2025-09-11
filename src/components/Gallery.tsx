@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs';
 import { Html } from '@elysiajs/html'
 
 export default function({ request }: { request: BunRequest }) {
+  console.log(arguments);
   const query = new URL(request.url).searchParams;
   const imageFiles = readdirSync(path.join(__dirname, '../../images'));
   const width = parseInt(query.get('screenWidth') || '1920');
